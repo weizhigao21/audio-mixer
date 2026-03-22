@@ -7,6 +7,7 @@ pip install pyinstaller -q
 
 pyinstaller --noconfirm --onefile --windowed ^
     --name "音频混音助手" ^
+    --version-file "version_info.txt" ^
     --add-data "tkinterdnd2;tkinterdnd2" ^
     --hidden-import "tkinterdnd2" ^
     --hidden-import "pydub" ^
