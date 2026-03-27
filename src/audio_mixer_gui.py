@@ -3,11 +3,32 @@ import os
 import re
 import json
 import threading
+import subprocess
 from pathlib import Path
 from pydub import AudioSegment
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 from concurrent.futures import ThreadPoolExecutor
+
+# 隐藏子进程的cmd窗口
+_startupinfo = None
+if os.name == "nt":
+    _startupinfo = subprocess.STARTUPINFO()
+    _startupinfo.dwFlags |= subprocess.STARTF_USESHOWWINDOW
+    _startupinfo.wShowWindow = subprocess.SW_HIDE
+
+# Monkey patch subprocess.Popen 以自动隐藏窗口
+_original_popen = subprocess.Popen
+
+
+class _HiddenPopen(_original_popen):
+    def __init__(self, *args, **kwargs):
+        if "startupinfo" not in kwargs and _startupinfo is not None:
+            kwargs["startupinfo"] = _startupinfo
+        super().__init__(*args, **kwargs)
+
+
+subprocess.Popen = _HiddenPopen
 
 try:
     from tkinterdnd2 import TkinterDnD, DND_FILES
@@ -16,11 +37,18 @@ try:
 except ImportError:
     HAS_DND = False
 
-CONFIG_FILE = "audio_mixer_config.json"
+CONFIG_FILE = str(
+    Path(__file__).parent.parent / "resources" / "configs" / "audio_mixer_config.json"
+)
 
 
 def load_config():
-    config = {"volume_db": 0, "output_format": "wav", "output_folder": ""}
+    config = {
+        "volume_db": 0,
+        "output_format": "wav",
+        "output_folder": "",
+        "add_suffix": True,
+    }
     if os.path.exists(CONFIG_FILE):
         try:
             with open(CONFIG_FILE, "r", encoding="utf-8") as f:
@@ -76,7 +104,7 @@ def get_mix_audio_files(mix_folder):
 class AudioMixerApp:
     def __init__(self, root):
         self.root = root
-        self.root.title("音频混音助手 v1.0.0")
+        self.root.title("音频混音助手 v1.0.2")
         self.root.geometry("1050x800")
         self.root.resizable(True, True)
 
@@ -92,6 +120,7 @@ class AudioMixerApp:
         self.output_format = tk.StringVar(value=config.get("output_format", "wav"))
         self.volume_db = tk.DoubleVar(value=config.get("volume_db", 0))
         self.thread_count = tk.IntVar(value=config.get("thread_count", 4))
+        self.add_suffix = tk.BooleanVar(value=config.get("add_suffix", True))
         self.is_processing = False
 
         self.setup_ui()
@@ -248,6 +277,9 @@ class AudioMixerApp:
         ttk.Button(
             output_frame, text="选择目录", command=self.select_output_folder, width=10
         ).pack(pady=2)
+        ttk.Checkbutton(
+            output_frame, text="添加 _mixed 后缀", variable=self.add_suffix
+        ).pack(anchor=tk.W, pady=2)
 
         format_frame = ttk.Frame(match_frame)
         format_frame.pack(side=tk.RIGHT, padx=5, fill=tk.Y)
@@ -863,8 +895,9 @@ class AudioMixerApp:
 
         output_format = self.output_format.get()
         original_name = Path(original_path).stem
+        suffix = "_mixed" if self.add_suffix.get() else ""
         final_output = os.path.join(
-            output_folder, f"{original_name}_mixed.{output_format}"
+            output_folder, f"{original_name}{suffix}.{output_format}"
         )
 
         export_params = {}
@@ -892,6 +925,7 @@ class AudioMixerApp:
             "output_format": self.output_format.get(),
             "output_folder": self.output_folder.get(),
             "thread_count": self.thread_count.get(),
+            "add_suffix": self.add_suffix.get(),
         }
         save_config(config)
         self.root.destroy()
@@ -902,6 +936,11 @@ def main():
         root = TkinterDnD.Tk()
     else:
         root = tk.Tk()
+
+    icon_path = Path(__file__).parent.parent / "resources" / "icons" / "1.ico"
+    if icon_path.exists():
+        root.iconbitmap(str(icon_path))
+
     app = AudioMixerApp(root)
     root.mainloop()
 
