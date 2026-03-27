@@ -2,6 +2,7 @@
 import os
 import re
 import json
+import sys
 import threading
 import subprocess
 from pathlib import Path
@@ -9,6 +10,17 @@ from pydub import AudioSegment
 import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 from concurrent.futures import ThreadPoolExecutor
+
+
+def get_base_path():
+    """获取资源文件的基础路径（支持打包后运行）"""
+    if getattr(sys, "frozen", False):
+        return Path(sys._MEIPASS)
+    return Path(__file__).parent.parent
+
+
+BASE_PATH = get_base_path()
+
 
 # Windows 任务栏图标支持
 if os.name == "nt":
@@ -42,9 +54,7 @@ try:
 except ImportError:
     HAS_DND = False
 
-CONFIG_FILE = str(
-    Path(__file__).parent.parent / "resources" / "configs" / "audio_mixer_config.json"
-)
+CONFIG_FILE = str(BASE_PATH / "resources" / "configs" / "audio_mixer_config.json")
 
 
 def load_config():
@@ -109,7 +119,7 @@ def get_mix_audio_files(mix_folder):
 class AudioMixerApp:
     def __init__(self, root):
         self.root = root
-        self.root.title("音频混音助手 v1.0.2")
+        self.root.title("音频混音助手 v1.0.3")
         self.root.geometry("1050x800")
         self.root.resizable(True, True)
 
@@ -775,12 +785,19 @@ class AudioMixerApp:
             volume = self.volume_db.get()
             thread_count = self.thread_count.get()
 
-            # 用于跟踪已完成的任务数
-            completed_tasks = 0
+            # 使用锁保护进度更新
+            progress_lock = threading.Lock()
+            completed_tasks = [0]
+            total_sub_tasks = [0]
+            completed_sub_tasks = [0]
+
+            # 统计总子任务数
+            for task in tasks:
+                audio_files = get_mix_audio_files(task["mix"])
+                total_sub_tasks[0] += len(audio_files)
 
             # 定义任务处理函数
             def process_task(task_idx, task):
-                nonlocal completed_tasks
                 if not self.is_processing:
                     return
 
@@ -792,14 +809,24 @@ class AudioMixerApp:
                     ),
                 )
 
+                def on_sub_progress():
+                    with progress_lock:
+                        completed_sub_tasks[0] += 1
+                        if total_sub_tasks[0] > 0:
+                            progress = (
+                                completed_sub_tasks[0] / total_sub_tasks[0]
+                            ) * 100
+                            self.root.after(
+                                0, lambda p=progress: self.progress_var.set(p)
+                            )
+
                 try:
                     self.mix_single_file(
                         task["original"],
                         task["mix"],
                         task["output"],
                         volume,
-                        task_idx,
-                        total_tasks,
+                        on_sub_progress,
                     )
 
                     if self.is_processing:
@@ -810,8 +837,9 @@ class AudioMixerApp:
                         lambda: messagebox.showerror("错误", f"处理任务失败: {str(e)}"),
                     )
                 finally:
-                    completed_tasks += 1
-                    if completed_tasks == total_tasks and self.is_processing:
+                    with progress_lock:
+                        completed_tasks[0] += 1
+                    if completed_tasks[0] == total_tasks and self.is_processing:
                         self.root.after(
                             0,
                             lambda: self.status_label.config(
@@ -861,7 +889,7 @@ class AudioMixerApp:
         self.root.after(0, lambda: self.refresh_match_list())
 
     def mix_single_file(
-        self, original_path, mix_folder, output_folder, volume, task_idx, total_tasks
+        self, original_path, mix_folder, output_folder, volume, on_progress=None
     ):
         if not output_folder:
             output_folder = str(Path(original_path).parent / "双语")
@@ -872,9 +900,7 @@ class AudioMixerApp:
         if not audio_files:
             return
 
-        total = len(audio_files)
-
-        for i, audio_info in enumerate(audio_files):
+        for audio_info in audio_files:
             if not self.is_processing:
                 return
 
@@ -892,8 +918,8 @@ class AudioMixerApp:
             except Exception as e:
                 print(f"处理 {audio_info['filename']} 时出错: {e}")
 
-            overall_progress = ((task_idx + (i + 1) / total) / total_tasks) * 100
-            self.root.after(0, lambda p=overall_progress: self.progress_var.set(p))
+            if on_progress:
+                on_progress()
 
         if not os.path.exists(output_folder):
             os.makedirs(output_folder)
@@ -990,7 +1016,7 @@ def main():
     else:
         root = tk.Tk()
 
-    icon_path = Path(__file__).parent.parent / "resources" / "icons" / "1.ico"
+    icon_path = BASE_PATH / "resources" / "icons" / "1.ico"
 
     app = AudioMixerApp(root)
 

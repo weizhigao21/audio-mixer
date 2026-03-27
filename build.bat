@@ -5,14 +5,7 @@ echo.
 
 pip install pyinstaller -q
 
-pyinstaller --noconfirm --onefile --windowed ^
-    --name "音频混音助手" ^
-    --version-file "version_info.txt" ^
-    --add-data "tkinterdnd2;tkinterdnd2" ^
-    --hidden-import "tkinterdnd2" ^
-    --hidden-import "pydub" ^
-    --collect-all "tkinterdnd2" ^
-    audio_mixer_gui.py
+pyinstaller --noconfirm --clean "音频混音助手.spec"
 
 echo.
 if exist "dist\音频混音助手.exe" (

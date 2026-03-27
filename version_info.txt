@@ -4,8 +4,8 @@
 # http://msdn.microsoft.com/en-us/library/ms646997.aspx
 VSVersionInfo(
   ffi=FixedFileInfo(
-    filevers=(1, 0, 2, 0),
-    prodvers=(1, 0, 2, 0),
+    filevers=(1, 0, 3, 0),
+    prodvers=(1, 0, 3, 0),
     mask=0x3f,
     flags=0x0,
     OS=0x40004,
@@ -20,12 +20,12 @@ VSVersionInfo(
         u'080404b0',
         [StringStruct(u'CompanyName', u''),
         StringStruct(u'FileDescription', u'音频混音助手 - 添加了一个是否添加后缀的复选框'),
-        StringStruct(u'FileVersion', u'1.0.2.0'),
+        StringStruct(u'FileVersion', u'1.0.3.0'),
         StringStruct(u'InternalName', u'音频混音助手'),
         StringStruct(u'LegalCopyright', u''),
         StringStruct(u'OriginalFilename', u'音频混音助手.exe'),
         StringStruct(u'ProductName', u'音频混音助手'),
-        StringStruct(u'ProductVersion', u'1.0.2.0')])
+        StringStruct(u'ProductVersion', u'1.0.3.0')])
       ]), 
     VarFileInfo([VarStruct(u'Translation', [2052, 1200])])
   ]

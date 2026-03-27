@@ -4,7 +4,7 @@
 音频混音助手是一款用于将原始音频与混音片段进行混合的桌面工具。支持批量处理、拖拽添加文件、自动匹配和手动匹配等功能。
 
 ## 🏷️ 版本信息
-- 当前版本：v1.0.2
+- 当前版本：v1.0.3
 
 ## ✨ 功能特性
 - 支持拖拽添加音频文件和文件夹
@@ -14,7 +14,9 @@
 - 支持多线程并行处理
 - 支持输出格式：WAV、MP3、FLAC、OGG、M4A
 - 可选择是否添加 `_mixed` 后缀
+- 实时进度显示
 - 配置自动保存
+- 自定义应用程序图标
 
 ## 📅 更新日志和说明
 详见 [CHANGELOG.md](CHANGELOG.md)
@@ -24,6 +26,12 @@
 1. 克隆仓库：`git clone [远程仓库地址]`
 2. 安装依赖：`pip install -r requirements.txt`
 3. 运行程序：`python src/audio_mixer_gui.py`
+
+## 📦 打包
+```bash
+build.bat
+```
+打包后的 exe 文件位于 `dist/` 目录。
 
 ## 📁 项目结构
 ```
@@ -36,7 +44,8 @@
 │   └── images/            # 图片
 ├── docs/                   # 文档
 ├── requirements.txt        # 依赖
-└── build.bat              # 打包脚本
+├── build.bat              # 打包脚本
+└── 音频混音助手.spec      # PyInstaller 配置
 ```
 
 ## 👤 作者

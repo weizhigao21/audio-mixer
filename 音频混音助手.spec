@@ -1,7 +1,7 @@
 # -*- mode: python ; coding: utf-8 -*-
 from PyInstaller.utils.hooks import collect_all
 
-datas = []
+datas = [('resources', 'resources')]
 binaries = []
 hiddenimports = ['tkinterdnd2', 'pydub']
 tmp_ret = collect_all('tkinterdnd2')
@@ -43,4 +43,5 @@ exe = EXE(
     codesign_identity=None,
     entitlements_file=None,
     version='version_info.txt',
+    icon=['D:\\code\\音频混音\\resources\\icons\\1.ico'],
 )
