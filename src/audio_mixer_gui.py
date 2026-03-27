@@ -10,6 +10,11 @@ import tkinter as tk
 from tkinter import ttk, filedialog, messagebox
 from concurrent.futures import ThreadPoolExecutor
 
+# Windows 任务栏图标支持
+if os.name == "nt":
+    import ctypes
+    from ctypes import wintypes
+
 # 隐藏子进程的cmd窗口
 _startupinfo = None
 if os.name == "nt":
@@ -931,17 +936,67 @@ class AudioMixerApp:
         self.root.destroy()
 
 
+def set_app_icon(root, icon_path):
+    """设置应用程序图标（包括任务栏）"""
+    if not icon_path.exists():
+        return
+
+    icon_str = str(icon_path)
+
+    # 设置窗口图标
+    try:
+        root.iconbitmap(icon_str)
+    except Exception:
+        pass
+
+    # Windows 任务栏图标
+    if os.name == "nt":
+        try:
+            root.update_idletasks()
+
+            hwnd = ctypes.windll.user32.GetParent(root.winfo_id())
+
+            # 加载图标
+            IMAGE_ICON = 1
+            LR_LOADFROMFILE = 0x0010
+
+            hicon = ctypes.windll.user32.LoadImageW(
+                None, icon_str, IMAGE_ICON, 0, 0, LR_LOADFROMFILE
+            )
+
+            if hicon:
+                WM_SETICON = 0x0080
+                ICON_SMALL = 0
+                ICON_BIG = 1
+
+                ctypes.windll.user32.SendMessageW(hwnd, WM_SETICON, ICON_SMALL, hicon)
+                ctypes.windll.user32.SendMessageW(hwnd, WM_SETICON, ICON_BIG, hicon)
+        except Exception:
+            pass
+
+
 def main():
+    # 必须在创建窗口之前设置 AppUserModelID
+    if os.name == "nt":
+        try:
+            ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(
+                "AudioMixer.App.1.0"
+            )
+        except Exception:
+            pass
+
     if HAS_DND:
         root = TkinterDnD.Tk()
     else:
         root = tk.Tk()
 
     icon_path = Path(__file__).parent.parent / "resources" / "icons" / "1.ico"
-    if icon_path.exists():
-        root.iconbitmap(str(icon_path))
 
     app = AudioMixerApp(root)
+
+    # 窗口显示后再设置图标
+    root.after(100, lambda: set_app_icon(root, icon_path))
+
     root.mainloop()
 
 
