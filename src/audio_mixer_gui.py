@@ -19,7 +19,25 @@ def get_base_path():
     return Path(__file__).parent.parent
 
 
+def get_config_path():
+    """获取配置文件路径（打包后保存到 exe 所在目录）"""
+    if getattr(sys, "frozen", False):
+        return str(
+            Path(sys.executable).parent
+            / "resources"
+            / "configs"
+            / "audio_mixer_config.json"
+        )
+    return str(
+        Path(__file__).parent.parent
+        / "resources"
+        / "configs"
+        / "audio_mixer_config.json"
+    )
+
+
 BASE_PATH = get_base_path()
+CONFIG_FILE = get_config_path()
 
 
 # Windows 任务栏图标支持
@@ -54,8 +72,6 @@ try:
 except ImportError:
     HAS_DND = False
 
-CONFIG_FILE = str(BASE_PATH / "resources" / "configs" / "audio_mixer_config.json")
-
 
 def load_config():
     config = {
@@ -76,6 +92,9 @@ def load_config():
 
 def save_config(config):
     try:
+        config_dir = os.path.dirname(CONFIG_FILE)
+        if not os.path.exists(config_dir):
+            os.makedirs(config_dir)
         with open(CONFIG_FILE, "w", encoding="utf-8") as f:
             json.dump(config, f, ensure_ascii=False, indent=2)
     except:
@@ -119,7 +138,7 @@ def get_mix_audio_files(mix_folder):
 class AudioMixerApp:
     def __init__(self, root):
         self.root = root
-        self.root.title("音频混音助手 v1.0.3")
+        self.root.title("音频混音助手 v1.0.4")
         self.root.geometry("1050x800")
         self.root.resizable(True, True)
 
